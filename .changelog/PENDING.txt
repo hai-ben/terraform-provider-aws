@@ -1,0 +1,7 @@
+```release-note:enhancement
+resource/aws_mq_broker: Update `ldap_server_metadata` in place instead of replacing the broker
+```
+
+```release-note:bug
+resource/aws_mq_broker: Fix changes to `authentication_strategy` not being applied to existing brokers
+```

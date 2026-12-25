@@ -203,7 +203,6 @@ func resourceBroker() *schema.Resource {
 				"ldap_server_metadata": {
 					Type:     schema.TypeList,
 					Optional: true,
-					ForceNew: true,
 					MaxItems: 1,
 					Elem: &schema.Resource{
 						Schema: map[string]*schema.Schema{
@@ -670,6 +669,23 @@ func resourceBrokerUpdate(ctx context.Context, d *schema.ResourceData, meta any)
 		if usersUpdated {
 			requiresReboot = true
 		}
+	}
+
+	if d.HasChanges("authentication_strategy", "ldap_server_metadata") {
+		// Send both together, as Create does, so LDAP settings are never sent without the strategy they belong to.
+		input := mq.UpdateBrokerInput{
+			AuthenticationStrategy: types.AuthenticationStrategy(d.Get("authentication_strategy").(string)),
+			BrokerId:               aws.String(d.Id()),
+			LdapServerMetadata:     expandLDAPServerMetadata(d.Get("ldap_server_metadata").([]any)),
+		}
+
+		_, err := conn.UpdateBroker(ctx, &input)
+
+		if err != nil {
+			return sdkdiag.AppendErrorf(diags, "updating MQ Broker (%s) authentication strategy and LDAP server metadata: %s", d.Id(), err)
+		}
+
+		requiresReboot = true
 	}
 
 	if d.HasChange("host_instance_type") {

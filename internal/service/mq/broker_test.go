@@ -1753,6 +1753,19 @@ func TestAccMQBroker_ldap(t *testing.T) {
 					},
 				},
 			},
+			{
+				Config: testAccBrokerConfig_ldapUserBlock(rName, testAccActiveMQVersionNormalized5_18, "anotherusername", testAccAutoMinorVersionUpgrade),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckBrokerExists(ctx, t, resourceName, &broker),
+					resource.TestCheckResourceAttr(resourceName, "authentication_strategy", "ldap"),
+					resource.TestCheckResourceAttr(resourceName, "ldap_server_metadata.0.service_account_username", "anotherusername"),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+			},
 		},
 	})
 }

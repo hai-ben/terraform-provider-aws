@@ -19,6 +19,7 @@ var (
 
 	SharedResourcesUnavailableInPartition = sharedResourcesUnavailableInPartition
 	SortBrokerInstanceEndpoints           = sortBrokerInstanceEndpoints
+	UpdateBrokerUsers                     = updateBrokerUsers
 	ValidateBrokerName                    = validateBrokerName
 	ValidBrokerPassword                   = validBrokerPassword
 	WaitBrokerRebooted                    = waitBrokerRebooted

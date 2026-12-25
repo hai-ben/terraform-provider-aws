@@ -1013,6 +1013,9 @@ func updateBrokerUsers(ctx context.Context, conn *mq.Client, id string, oldUsers
 	for _, c := range createL {
 		_, err := conn.CreateUser(ctx, c)
 		updatedUsers = true
+		if err != nil && aws.ToBool(c.ReplicationUser) && errs.IsA[*types.BadRequestException](err) {
+			err = adoptReplicationUser(ctx, conn, c, err)
+		}
 		if err != nil {
 			return updatedUsers, err
 		}
@@ -1033,6 +1036,30 @@ func updateBrokerUsers(ctx context.Context, conn *mq.Client, id string, oldUsers
 	}
 
 	return updatedUsers, nil
+}
+
+// adoptReplicationUser updates a data replication user that a CRDR replica already added
+// to the broker, so declaring that user in configuration sets its password instead of failing.
+// It returns createErr if the broker has no replication user with that name.
+func adoptReplicationUser(ctx context.Context, conn *mq.Client, input *mq.CreateUserInput, createErr error) error {
+	user, err := conn.DescribeUser(ctx, &mq.DescribeUserInput{
+		BrokerId: input.BrokerId,
+		Username: input.Username,
+	})
+	if err != nil || !aws.ToBool(user.ReplicationUser) {
+		return createErr
+	}
+
+	_, err = conn.UpdateUser(ctx, &mq.UpdateUserInput{
+		BrokerId:        input.BrokerId,
+		ConsoleAccess:   input.ConsoleAccess,
+		Groups:          input.Groups,
+		Password:        input.Password,
+		ReplicationUser: input.ReplicationUser,
+		Username:        input.Username,
+	})
+
+	return err
 }
 
 func diffBrokerUsers(bId string, oldUsers, newUsers []any) (cr []*mq.CreateUserInput, di []*mq.DeleteUserInput, ur []*mq.UpdateUserInput, e error) {

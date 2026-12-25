@@ -119,7 +119,7 @@ resource "aws_mq_broker" "example" {
 }
 ```
 
-Creating the replica broker adds the data replication user to the primary broker. If the primary broker's configuration does not declare that user, Terraform leaves it out of state and does not delete it. Declare the user on the primary broker, as in this example, to manage its password with Terraform.
+Creating the replica broker adds the data replication user to the primary broker. If the primary broker's configuration does not declare that user, Terraform leaves it out of state and does not delete it. To manage the user's password with Terraform, declare the user on the primary broker, as in this example. If you declare it after the replica exists, Terraform updates the existing user instead of creating it.
 
 See the [AWS MQ documentation](https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/crdr-for-active-mq.html) on cross-region data replication for additional details.
 

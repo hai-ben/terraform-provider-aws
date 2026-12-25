@@ -8,12 +8,14 @@ var (
 	ResourceBroker        = resourceBroker
 	ResourceConfiguration = resourceConfiguration
 
-	CanonicalXML             = canonicalXML
-	DiffBrokerUsers          = diffBrokerUsers
-	FindBrokerByID           = findBrokerByID
-	FindConfigurationByID    = findConfigurationByID
-	FlattenResourceShareARNs = flattenResourceShareARNs
-	NormalizeEngineVersion   = normalizeEngineVersion
+	CanonicalXML                  = canonicalXML
+	DiffBrokerUsers               = diffBrokerUsers
+	DropUnmanagedReplicationUsers = dropUnmanagedReplicationUsers
+	FindBrokerByID                = findBrokerByID
+	FindConfigurationByID         = findConfigurationByID
+	FlattenResourceShareARNs      = flattenResourceShareARNs
+	FlattenUsers                  = flattenUsers
+	NormalizeEngineVersion        = normalizeEngineVersion
 
 	SharedResourcesUnavailableInPartition = sharedResourcesUnavailableInPartition
 	SortBrokerInstanceEndpoints           = sortBrokerInstanceEndpoints

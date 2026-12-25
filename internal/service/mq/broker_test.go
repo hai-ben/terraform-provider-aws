@@ -243,6 +243,67 @@ func TestDiffUsers(t *testing.T) {
 	}
 }
 
+func TestReadThenDiffUsers_replicationUser(t *testing.T) {
+	t.Parallel()
+
+	// Users the API returns for a CRDR primary broker.
+	brokerUsers := func() []*types.User {
+		return []*types.User{
+			{Username: aws.String("app"), ConsoleAccess: aws.Bool(false), ReplicationUser: aws.Bool(false)},
+			{Username: aws.String("other"), ConsoleAccess: aws.Bool(false), ReplicationUser: aws.Bool(false)},
+			{Username: aws.String("repl"), ConsoleAccess: aws.Bool(false), ReplicationUser: aws.Bool(true)},
+		}
+	}
+	appUser := map[string]any{
+		"console_access":   false,
+		names.AttrUsername: "app",
+		names.AttrPassword: "TestTest1111",
+		"replication_user": false,
+	}
+	replUser := map[string]any{
+		"console_access":   false,
+		names.AttrUsername: "repl",
+		names.AttrPassword: "TestTest2222",
+		"replication_user": true,
+	}
+
+	testCases := map[string]struct {
+		Users     []any
+		Deletions []string
+	}{
+		"replication user not declared": {
+			Users:     []any{appUser},
+			Deletions: []string{"other"},
+		},
+		"replication user declared": {
+			Users:     []any{appUser, replUser},
+			Deletions: []string{"other"},
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			state := tfmq.FlattenUsers(tfmq.DropUnmanagedReplicationUsers(brokerUsers(), tc.Users), tc.Users).List()
+
+			_, deletions, _, err := tfmq.DiffBrokerUsers("test", state, tc.Users)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			var got []string
+			for _, d := range deletions {
+				got = append(got, aws.ToString(d.Username))
+			}
+
+			if diff := cmp.Diff(got, tc.Deletions); diff != "" {
+				t.Fatalf("unexpected deleted users (+wanted, -got): %s", diff)
+			}
+		})
+	}
+}
+
 func TestSortBrokerInstanceEndpoints(t *testing.T) {
 	t.Parallel()
 

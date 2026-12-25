@@ -605,7 +605,10 @@ func resourceBrokerRead(ctx context.Context, d *schema.ResourceData, meta any) d
 			return sdkdiag.AppendErrorf(diags, "reading MQ Broker (%s) users: %s", d.Id(), err)
 		}
 
-		if err := d.Set("user", flattenUsers(rawUsers, d.Get("user").(*schema.Set).List())); err != nil {
+		cfgUsers := d.Get("user").(*schema.Set).List()
+		rawUsers = dropUnmanagedReplicationUsers(rawUsers, cfgUsers)
+
+		if err := d.Set("user", flattenUsers(rawUsers, cfgUsers)); err != nil {
 			return sdkdiag.AppendErrorf(diags, "setting user: %s", err)
 		}
 	}
@@ -1244,6 +1247,20 @@ func expandUsersForBroker(ctx context.Context, conn *mq.Client, brokerId string,
 	}
 
 	return rawUsers, nil
+}
+
+// dropUnmanagedReplicationUsers removes data replication users that are not in state.
+// Creating a CRDR replica adds a data replication user to the primary broker, and
+// deleting that user stops replication.
+func dropUnmanagedReplicationUsers(users []*types.User, cfgUsers []any) []*types.User {
+	managed := make(map[string]bool, len(cfgUsers))
+	for _, u := range cfgUsers {
+		managed[u.(map[string]any)[names.AttrUsername].(string)] = true
+	}
+
+	return slices.DeleteFunc(users, func(u *types.User) bool {
+		return aws.ToBool(u.ReplicationUser) && !managed[aws.ToString(u.Username)]
+	})
 }
 
 // We use cfgdUsers to get & set the password
